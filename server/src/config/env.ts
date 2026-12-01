@@ -25,7 +25,6 @@ const envSchema = z
       .min(16)
       .default('dev-refresh-secret-change-me'),
     JWT_REFRESH_EXPIRES_IN: z.string().default('7d'),
-    COOKIE_SECRET: z.string().min(16).default('dev-cookie-secret-change-me'),
     FRONTEND_URL: z.string().url().default('http://localhost:5173'),
     CORS_ORIGINS: z
       .string()
@@ -51,10 +50,9 @@ const envSchema = z
     (value) =>
       value.NODE_ENV !== 'production' ||
       (!value.JWT_ACCESS_SECRET.startsWith('dev-') &&
-        !value.JWT_REFRESH_SECRET.startsWith('dev-') &&
-        !value.COOKIE_SECRET.startsWith('dev-')),
+        !value.JWT_REFRESH_SECRET.startsWith('dev-')),
     {
-      message: 'Strong JWT and cookie secrets are required in production',
+      message: 'Strong JWT secrets are required in production',
       path: ['JWT_ACCESS_SECRET'],
     },
   )
@@ -89,7 +87,6 @@ export const config = {
     refreshSecret: env.JWT_REFRESH_SECRET,
     refreshExpiresIn: env.JWT_REFRESH_EXPIRES_IN,
   },
-  cookieSecret: env.COOKIE_SECRET,
   frontendUrl: env.FRONTEND_URL,
   corsOrigins: env.CORS_ORIGINS.split(',')
     .map((origin) => origin.trim())

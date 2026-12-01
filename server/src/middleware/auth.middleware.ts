@@ -11,29 +11,6 @@ function extractAccessToken(req: Request): string | null {
     return authorization.slice(7).trim() || null;
   }
 
-  const signed = req.signedCookies as Record<string, unknown> | undefined;
-
-  const cookies = req.cookies as Record<string, unknown> | undefined;
-
-  for (const name of [
-    'accessToken',
-    'adminAccessToken',
-    'wholesalerAccessToken',
-    'customerAccessToken',
-  ]) {
-    const fromPlain = cookies?.[name];
-
-    if (typeof fromPlain === 'string' && fromPlain) {
-      return fromPlain;
-    }
-
-    const fromSigned = signed?.[name];
-
-    if (typeof fromSigned === 'string' && fromSigned) {
-      return fromSigned.startsWith('s:') ? fromSigned.slice(2) : fromSigned;
-    }
-  }
-
   return null;
 }
 

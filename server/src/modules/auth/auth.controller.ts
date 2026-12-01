@@ -4,11 +4,9 @@ import {
   ApiResponse,
   ZodApiError,
   asyncHandler,
-  clearAuthCookies,
   getRequestMeta,
-  setAuthCookies,
 } from '../../utils/index.js';
-import type { Request, Response } from 'express';
+import type { Response } from 'express';
 import * as authService from './auth.service.js';
 import {
   activateSchema,
@@ -21,40 +19,6 @@ import {
 } from './auth.validation.js';
 import { updateUserSchema } from '../users/user.validation.js';
 
-function getRefreshToken(req: Request): string | undefined {
-  const bodyToken = (req.body as { refreshToken?: unknown } | undefined)
-    ?.refreshToken;
-
-  if (typeof bodyToken === 'string' && bodyToken) {
-    return bodyToken;
-  }
-
-  const signed = req.signedCookies as Record<string, unknown> | undefined;
-
-  const plain = req.cookies as Record<string, unknown> | undefined;
-
-  for (const name of [
-    'refreshToken',
-    'adminRefreshToken',
-    'wholesalerRefreshToken',
-    'customerRefreshToken',
-  ]) {
-    const fromPlain = plain?.[name];
-
-    if (typeof fromPlain === 'string' && fromPlain) {
-      return fromPlain;
-    }
-
-    const fromSigned = signed?.[name];
-
-    if (typeof fromSigned === 'string' && fromSigned) {
-      return fromSigned.startsWith('s:') ? fromSigned.slice(2) : fromSigned;
-    }
-  }
-
-  return undefined;
-}
-
 function sendAuthResult(
   res: Response,
   result: Awaited<ReturnType<typeof authService.login>>,
@@ -62,13 +26,6 @@ function sendAuthResult(
   statusCode: number,
 ): void {
   const role = result.user.role as UserRole;
-
-  setAuthCookies(
-    res,
-    result.tokens.accessToken,
-    result.tokens.refreshToken,
-    role,
-  );
 
   res.status(statusCode).json(
     new ApiResponse(message, statusCode, {
@@ -105,9 +62,7 @@ const login = asyncHandler(async (req, res) => {
 });
 
 const refreshToken = asyncHandler(async (req, res) => {
-  const parsed = refreshTokenSchema.safeParse({
-    refreshToken: getRefreshToken(req),
-  });
+  const parsed = refreshTokenSchema.safeParse(req.body);
 
   if (!parsed.success) {
     throw new ZodApiError(parsed.error.issues);
@@ -119,17 +74,13 @@ const refreshToken = asyncHandler(async (req, res) => {
 });
 
 const logout = asyncHandler(async (req, res) => {
-  const parsed = refreshTokenSchema.safeParse({
-    refreshToken: getRefreshToken(req),
-  });
+  const parsed = refreshTokenSchema.safeParse(req.body);
 
   if (!parsed.success) {
     throw new ZodApiError(parsed.error.issues);
   }
 
   await authService.logout(parsed.data.refreshToken);
-
-  clearAuthCookies(res, req.auth?.role);
 
   res
     .status(HTTP.OK)
@@ -138,8 +89,6 @@ const logout = asyncHandler(async (req, res) => {
 
 const logoutAll = asyncHandler(async (req, res) => {
   await authService.logoutAllSessions(req.auth!.userId);
-
-  clearAuthCookies(res, req.auth!.role);
 
   res
     .status(HTTP.OK)

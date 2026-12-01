@@ -10,8 +10,6 @@ export * from './password.js';
 
 export * from './token.js';
 
-export * from './cookie.js';
-
 export * from './pagination.js';
 
 export * from './generateSlug.js';

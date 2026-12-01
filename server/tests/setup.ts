@@ -16,8 +16,6 @@ process.env.JWT_ACCESS_SECRET = 'test-access-secret-long-enough';
 
 process.env.JWT_REFRESH_SECRET = 'test-refresh-secret-long-enough';
 
-process.env.COOKIE_SECRET = 'test-cookie-secret-long-enough';
-
 let replSet: MongoMemoryReplSet | undefined;
 
 let dbPath = '';

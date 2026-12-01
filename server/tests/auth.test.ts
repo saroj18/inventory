@@ -84,6 +84,7 @@ describe('authentication and authorization', () => {
     });
 
     expect(login.status).toBe(200);
+    expect(login.headers['set-cookie']).toBeUndefined();
 
     const me = await api
       .get('/api/v1/auth/me')
@@ -92,6 +93,12 @@ describe('authentication and authorization', () => {
     expect(me.status).toBe(200);
 
     expect(me.body.data.email).toBe(user.email);
+
+    const cookieAuth = await api
+      .get('/api/v1/auth/me')
+      .set('Cookie', `accessToken=${login.body.data.accessToken}`);
+
+    expect(cookieAuth.status).toBe(401);
 
     const refreshed = await api
       .post('/api/v1/auth/refresh-token')
